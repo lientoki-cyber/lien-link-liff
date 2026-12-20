@@ -105,6 +105,8 @@
     .field-error{color:#a3472f!important}
     .footer{color:var(--muted)!important}
     .notice:empty{display:none!important}
+    /* 12/20 代表「ノイズなく」：見出しカードは画面のカードと重複するので出さない */
+    .hero{display:none!important}
     .ghost.busy::before,#close-button.busy::before{border-color:rgba(125,100,54,.25)!important;border-top-color:var(--gold-ink)!important}
     .scan-box{background:#2f2d29!important}.scan-layer{background:#2f2d29!important}
     #close-button{background:#fff!important;color:var(--plum)!important;border:1px solid #d8cfbd!important}
@@ -166,7 +168,7 @@
     /* 入口に合わせて見出しと流れの表示を変える（展示会の文言は出さない） */
     /* 見た目を「LINE連携（既存の方）」と「店舗登録（はじめての方）」で切り替える。行き来しても元に戻す（レビュー P1） */
     var LOOKS = {
-      link: { doc:'リアン｜LINE連携', top:'リアン株式会社｜LINE連携', hero:['発注サイトの会員情報と、', 'このLINEをつなぎます。'], copy:'メールに届く確認コードを入れるだけで完了します（約1分）。', steps:['LINEを確認', 'メールで確認', '完了'], emStep:'STEP 2　メールアドレスで確認', emTitle:'メールアドレスで確認', emCopy:'発注サイトにご登録のメールアドレスへ、確認コードをお送りします。', doneStep:'連携 完了' },
+      link: { doc:'リアン｜LINE連携', top:'リアン株式会社｜LINE連携', hero:['発注サイトの会員情報と、', 'このLINEをつなぎます。'], copy:'メールに届く確認コードを入れるだけで完了します（約1分）。', steps:['LINEを確認', 'メールで確認', '完了'], emStep:'STEP 2　メールアドレスで確認', emTitle:'メールアドレスで確認', emCopy:'発注サイトにご登録のメールアドレスへ確認コードをお送りします。入力するだけで、LINEとつながります（約1分）。', doneStep:'連携 完了' },
       register: { doc:'リアン｜店舗登録', top:'リアン株式会社｜店舗登録', hero:['LINEから、', '店舗登録をスムーズに。'], copy:'店舗の情報を入れるだけで、LINEとお店がつながります（約1分）。', steps:['LINE友だち追加', '店舗登録', 'ご注文用の会員登録'], emStep:'STEP 3　ご注文用の会員登録', emTitle:'ご登録済みの方', emCopy:'メールアドレスへ確認コードをお送りします。', doneStep:'登録 完了' }
     };
     function applyLook(kind) {
