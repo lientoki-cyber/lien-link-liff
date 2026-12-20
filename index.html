@@ -69,7 +69,7 @@
     #register-link-button{margin:4px 0 16px}
 
     /* ===== 12/20 代表：トンマナを公式アプリ（診断・特別メニュー）にそろえる。白・生成り・金、角はほぼ四角、影なし、黒は使わない ===== */
-    :root{--plum:#3a3833;--ink:#2f2d29;--pink:#a88a54;--pink-2:#f7f3ea;--lav:#c9b48a;--paper:#ffffff;--line:#e4dccb;--muted:#6f6a60;--ok:#7d6436;--gold:#a88a54;--gold-ink:#7d6436;--cream:#f7f3ea}
+    :root{--plum:#7d6436;--ink:#2f2d29;--pink:#a88a54;--pink-2:#f7f3ea;--lav:#c9b48a;--paper:#ffffff;--line:#e4dccb;--muted:#6f6a60;--ok:#7d6436;--gold:#a88a54;--gold-ink:#7d6436;--cream:#f7f3ea}
     body{background:#fbf9f4!important;color:var(--ink);letter-spacing:.03em;line-height:1.75}
     .top{background:#fff!important;color:var(--ink)!important;border-bottom:1px solid var(--line);box-shadow:none!important}
     .brand{color:var(--gold-ink)!important;letter-spacing:.22em}
@@ -85,7 +85,7 @@
     .steps li.now{border-color:var(--gold)!important;color:var(--gold-ink)!important}
     .steps li.now b{background:var(--gold)!important}
     .steps li.ok{color:var(--ink)!important}
-    .steps li.ok b{background:var(--plum)!important}
+    .steps li.ok b{background:var(--gold-ink)!important}
     button,.button{background:var(--plum)!important;color:#fff!important;border:0!important;border-radius:4px!important;box-shadow:none!important;letter-spacing:.06em}
     .dark{background:var(--plum)!important}
     .ghost,button.ghost,.button.ghost{background:#fff!important;color:var(--plum)!important;border:1px solid #d8cfbd!important}
@@ -105,6 +105,8 @@
     .field-error{color:#a3472f!important}
     .footer{color:var(--muted)!important}
     .notice:empty{display:none!important}
+    .ghost.busy::before,#close-button.busy::before{border-color:rgba(125,100,54,.25)!important;border-top-color:var(--gold-ink)!important}
+    .scan-box{background:#2f2d29!important}.scan-layer{background:#2f2d29!important}
     #close-button{background:#fff!important;color:var(--plum)!important;border:1px solid #d8cfbd!important}
     #screen-email .fields + button,#email-button{margin-top:14px}
   </style>
@@ -1568,7 +1570,7 @@
       if (state.step === 'profile') {
         var industries = Array.prototype.slice.call(document.querySelectorAll('input[name="industry"]:checked')).map(function (input) { return input.value; });
         var profileProblems = visibleFieldProblems();
-        if (!ASK_INDUSTRY && !industries.length) industries = (state.industries && state.industries.length) ? state.industries.slice() : ['その他'];
+        if (!ASK_INDUSTRY && !industries.length) { industries = (state.industries || []).filter(function (v) { return INDUSTRIES.indexOf(v) >= 0; }); if (!industries.length) industries = ['その他']; }
         if (!industries.length) profileProblems.push({ key:'industry', message:'業種を1つ以上選択してください。' });
         var profileTerms = !!($('profile-terms-agree') && $('profile-terms-agree').checked);
         if (!profileTerms) { profileProblems.push({ key:'profileTerms', message:'会員規約に同意してください。' }); }
