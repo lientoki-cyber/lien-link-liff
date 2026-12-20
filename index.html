@@ -117,23 +117,32 @@
     var pageMode = qs.get('p');
     /* 12/20 代表：入口を分ける。p=link＝会員登録済みの方（メールで確認だけ）、p=register＝はじめての方（店舗登録へ直行）。選択画面は出さない */
     var linkFirst = pageMode === 'link', registerFirst = pageMode === 'register';
-    var state = { sid:'', mode: pageMode === 'order' ? 'order' : (pageMode === 'staff' ? 'staff' : 'entry'), ref: qs.get('ref') || '', src: qs.get('src') || '', dx: /^\d{1,3}-(adv|std|ar|trial|line|none)-[0-3x]{12}-[0-4x]{10}$/.test(qs.get('dx') || '') ? qs.get('dx') : '', staffTicket:qs.get('staff') || '', staffMode:pageMode === 'staff', staffJoined:false, testNew:qs.get('test') === 'new', fields:[], busy:false, waitTimers:[], starting:false, email:'', codeTimer:0, codeSendTimer:0, codeExpiresAt:0, resendUntil:0, instagramUrl:'', orderUrl:'', entryKnown:false };
+    /* 12/20 代表：展示会（BWJ）のスタンプラリー・商談・説明会の画面へは、どの経路からも進ませない */
+    var EXHIBITION_OFF = true;
+    var state = { sid:'', mode: pageMode === 'order' ? 'order' : 'entry', ref: qs.get('ref') || '', src: qs.get('src') || '', dx: /^\d{1,3}-(adv|std|ar|trial|line|none)-[0-3x]{12}-[0-4x]{10}$/.test(qs.get('dx') || '') ? qs.get('dx') : '', staffTicket:qs.get('staff') || '', staffMode:pageMode === 'staff', staffJoined:false, testNew:qs.get('test') === 'new', fields:[], busy:false, waitTimers:[], starting:false, email:'', codeTimer:0, codeSendTimer:0, codeExpiresAt:0, resendUntil:0, instagramUrl:'', orderUrl:'', entryKnown:false };
     function $(id) { return document.getElementById(id); }
     /* 入口に合わせて見出しと流れの表示を変える（展示会の文言は出さない） */
-    function applyLinkLook() {
-      document.title = 'リアン｜LINE連携';
-      document.getElementById('top-title').textContent = 'リアン株式会社｜LINE連携';
+    /* 見た目を「LINE連携（既存の方）」と「店舗登録（はじめての方）」で切り替える。行き来しても元に戻す（レビュー P1） */
+    var LOOKS = {
+      link: { doc:'リアン｜LINE連携', top:'リアン株式会社｜LINE連携', hero:['発注サイトの会員情報と、', 'このLINEをつなぎます。'], copy:'ご登録のメールアドレスに届く確認コードを入れるだけで完了します（約1分）。', steps:['LINEを確認', 'メールで確認', '完了'], emStep:'STEP 2　メールアドレスで確認', emTitle:'メールアドレスで確認', emCopy:'発注サイトにご登録のメールアドレスへ、確認コードをお送りします。', doneStep:'連携 完了' },
+      register: { doc:'リアン｜店舗登録', top:'リアン株式会社｜店舗登録', hero:['LINEから、', '店舗登録をスムーズに。'], copy:'店舗情報を登録します。ご注文をご希望の方は、続けて会員登録へ進みます。', steps:['LINE友だち追加', '店舗登録', 'ご注文用の会員登録'], emStep:'STEP 3　ご注文用の会員登録', emTitle:'ご登録済みの方', emCopy:'メールアドレスへ確認コードをお送りします。', doneStep:'登録 完了' }
+    };
+    function applyLook(kind) {
+      var L = LOOKS[kind] || LOOKS.register;
+      document.title = L.doc;
+      document.getElementById('top-title').textContent = L.top;
       var t = document.getElementById('hero-title'); while (t.firstChild) t.removeChild(t.firstChild);
-      t.appendChild(document.createTextNode('発注サイトの会員情報と、')); t.appendChild(document.createElement('br')); t.appendChild(document.createTextNode('このLINEをつなぎます。'));
-      document.getElementById('hero-copy').textContent = 'ご登録のメールアドレスに届く確認コードを入れるだけで完了します（約1分）。';
+      t.appendChild(document.createTextNode(L.hero[0])); t.appendChild(document.createElement('br')); t.appendChild(document.createTextNode(L.hero[1]));
+      document.getElementById('hero-copy').textContent = L.copy;
       var steps = document.querySelectorAll('#steps li');
-      ['LINEを確認', 'メールで確認', '完了'].forEach(function (label, i) { var li = steps[i]; if (!li) return; var b = li.querySelector('b'); while (li.lastChild && li.lastChild !== b) li.removeChild(li.lastChild); li.appendChild(document.createTextNode(label)); });
+      L.steps.forEach(function (label, i) { var li = steps[i]; if (!li) return; var b = li.querySelector('b'); while (li.lastChild && li.lastChild !== b) li.removeChild(li.lastChild); li.appendChild(document.createTextNode(label)); });
       var em = document.getElementById('screen-email');
-      em.querySelector('.step').textContent = 'STEP 2　メールアドレスで確認';
-      em.querySelector('h2').textContent = 'メールアドレスで確認';
-      em.querySelector('h2 + p.small').textContent = '発注サイトにご登録のメールアドレスへ、確認コードをお送りします。';
-      document.getElementById('done-step').textContent = '連携 完了';
+      em.querySelector('.step').textContent = L.emStep;
+      em.querySelector('h2').textContent = L.emTitle;
+      em.querySelector('h2 + p.small').textContent = L.emCopy;
+      document.getElementById('done-step').textContent = L.doneStep;
     }
+    function applyLinkLook() { applyLook('link'); }
     if (linkFirst) applyLinkLook();
     function text(id, value) { $(id).textContent = String(value || ''); }
     /* 3段階（1 LINE友だち追加／2 店舗登録／3 ご注文用の会員登録）の現在地を表示する */
@@ -556,14 +565,14 @@
         note(e && e.name === 'NotAllowedError' ? 'カメラの使用が許可されていません。許可してからもう一度押すか、「合言葉を入れる」からお進みください。' : 'カメラを起動できませんでした。「合言葉を入れる」からお進みください。', false);
       }
     }
-    function openRallyFromLink(code) {
+    function openRallyFromLink(code) { if (EXHIBITION_OFF) return;
       /* スマホの標準カメラでQR（LIFFのURL）を読んだとき：未完了なら捨てず、完了後に反映する。 */
       var from = !$('screen-profile-done').classList.contains('hide') ? 'screen-profile-done' : (!$('screen-done').classList.contains('hide') ? 'screen-done' : (!$('screen-choice').classList.contains('hide') ? 'screen-choice' : ''));
       if (!from) { queueRally(code); note('スタンプをお預かりしました。店舗登録が完了すると反映します。', true); return; }
       openRally(from); rallyAccept(code);
     }
     var CLAIM_AFTER_REG_KEY = 'loc_claim_after_register_bwj2026', rallyAutoToRegisterDone = false, meetingFrom = '';
-    function showMeeting() { meetingFrom = rallyBack; show('screen-meeting'); note('', true); window.scrollTo(0, 0); }
+    function showMeeting() { if (EXHIBITION_OFF) return; meetingFrom = rallyBack; show('screen-meeting'); note('', true); window.scrollTo(0, 0); }
     /* 代表 10/20 09:21：会員登録がうまく進まないときの予備導線（発注サイトの登録ページ）。
        入力はもう一度必要で、LINEとの連携は自動では行われない（後日、メールアドレスで照合する）ことを明示する。 */
     var BCART_REGIST_URL = 'https://lien-ec.i10.bcart.jp/regist.php';
@@ -579,7 +588,7 @@
       var screen = $(screenId || 'screen-register'); if (screen && box.parentNode !== screen) screen.appendChild(box);
       box.classList.remove('hide');
     }
-    function applyPendingRally() {
+    function applyPendingRally() { if (EXHIBITION_OFF) return;
       var claimAfter = false; try { claimAfter = sessionStorage.getItem(scopedStorageKey(CLAIM_AFTER_REG_KEY)) === '1'; } catch (ignore) {}
       if (claimAfter) {
         var back = !$('screen-profile-done').classList.contains('hide') ? 'screen-profile-done' : (!$('screen-done').classList.contains('hide') ? 'screen-done' : '');
@@ -590,11 +599,11 @@
       if (!from) return;
       pendingRallySave([]); openRally(from); values.forEach(rallyAccept);
     }
-    function restoreRallyScreen() {
+    function restoreRallyScreen() { if (EXHIBITION_OFF) return;
       var from = !$('screen-profile-done').classList.contains('hide') ? 'screen-profile-done' : (!$('screen-done').classList.contains('hide') ? 'screen-done' : '');
       if (from) openRally(from);
     }
-    function replayRallyRetry() {
+    function replayRallyRetry() { if (EXHIBITION_OFF) return;
       /* 再ログイン前に送れなかったスタンプを、同じ番号で1回だけ送り直す（済みのものは rallyStamp が飛ばす）。
          ?rally= で先にラリー画面が開いている場合も含め、ラリー画面が出ているときだけ送る。出ていなければ預かったまま。 */
       if ($('screen-rally').classList.contains('hide')) return;
@@ -723,8 +732,8 @@
         /* 代表決定 10/18：特典は店舗登録まで済めば受け取れる。会員登録が条件だと読める案内は出さない。 */
       });
     }
-    function openRally(from) { rallyBack = from; startClaimPollWindow(); drawRally(); show('screen-rally'); note('', true); window.scrollTo(0, 0); replayRallyRetry(); }
-    function openSeminarScreen(from) {
+    function openRally(from) { if (EXHIBITION_OFF) return; rallyBack = from; startClaimPollWindow(); drawRally(); show('screen-rally'); note('', true); window.scrollTo(0, 0); replayRallyRetry(); }
+    function openSeminarScreen(from) { if (EXHIBITION_OFF) return;
       var options = $('seminar-only-options'), now = Date.now(); while (options.firstChild) options.removeChild(options.firstChild);
       SEMINAR_DATES.filter(function (seminar) { return Date.parse(seminar.startsAt) > now; }).forEach(function (seminar) {
         var button = seminarButton(seminar);
@@ -1125,6 +1134,7 @@
       note('', false);
     }
     function showChoice() {
+      applyLook('register');
       $('choice-register-button').disabled = false; $('choice-link-button').disabled = false;
       refreshRallyButtons(); /* 保存済みのスタンプ数をボタンに反映（#154 Codex P2） */
       show('screen-choice'); note('', true); waitDone();
@@ -1201,6 +1211,7 @@
       return showChoice();
     }
     async function chooseNewRegistration(button) {
+      applyLook('register');
       try {
         setBusy(button, true, '準備しています…'); waitStart('店舗情報を読み込んでいます…', 48); drawFormSkeleton();
         var r = await api('liff_entry_choose', { sid:state.sid, choice:'register' });
@@ -1286,7 +1297,7 @@
       if (!cfg.liffId || !cfg.apiUrl) { fail('公開準備中です。設定を確認してください。'); return; }
       try {
         var resume = reloginResumeLoad();
-        if (resume && ['entry','link','register','order','staff'].indexOf(resume.mode) >= 0) state.mode = resume.mode;
+        if (resume && ['entry','link','register','order'].indexOf(resume.mode) >= 0) state.mode = resume.mode;
         prewarm(); await liff.init({ liffId:cfg.liffId });
         if (!liff.isLoggedIn()) { liff.login({ redirectUri:location.href }); return; }
         var rallyParam = new URLSearchParams(location.search).get('rally');
